@@ -9,7 +9,9 @@ const recitations = {
   tashahhud: ['تشهد', ['أَشْهَدُ أَنْ لَا إِلَٰهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ','وَأَشْهَدُ أَنَّ مُحَمَّدًا عَبْدُهُ وَرَسُولُهُ','اللَّهُمَّ صَلِّ عَلَىٰ مُحَمَّدٍ وَآلِ مُحَمَّدٍ'], 'به یکتایی خدا و پیامبری حضرت محمد گواهی می‌دهیم و بر او و خاندانش درود می‌فرستیم.'],
   salam: ['سلام نماز', ['السَّلَامُ عَلَيْكَ أَيُّهَا النَّبِيُّ وَرَحْمَةُ اللَّهِ وَبَرَكَاتُهُ','السَّلَامُ عَلَيْنَا وَعَلَىٰ عِبَادِ اللَّهِ الصَّالِحِينَ','السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللَّهِ وَبَرَكَاتُهُ'], 'در پایان نماز به پیامبر، خودمان و بندگان شایستهٔ خدا سلام می‌گوییم.']
 };
-// Each step: title, short instruction, image, textbook page, audio IDs, optional section.
+const poses = {p1:'takbir',p2:'standing',p3:'bow',p4:'standing',p5:'prostrate',p6:'seated',p7:'standing',p8:'qunut',p9:'seated',p0:'standing',w1:'intent',w2:'face',w3:'right-arm',w4:'left-arm',w5:'head',w6:'right-foot',w7:'left-foot'};
+const lessonArt = (id,key) => id==='prayer' && key==='p0' ? 'art/prayer/dawn.webp' : `art/${id}/${poses[key]}.svg`;
+// Each step: title, short instruction, art key, source page (reference only), audio IDs, optional section.
 const lessons = {
   wudu: {title:'وضو می‌گیرم', desc:'از نیت تا مسح پاها، یک قدم در هر صفحه.', icon:'💧', steps:[
     ['نیت می‌کنم','برای انجام فرمان خدا و خشنودی او وضو می‌گیرم. لازم نیست نیت را بلند بگویم.','w1',26,[]],
