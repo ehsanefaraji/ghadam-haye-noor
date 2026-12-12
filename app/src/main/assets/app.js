@@ -5,7 +5,11 @@ const audio = new Audio();
 audio.preload = 'none';
 let active = null;
 let quiz = {index:0, points:0, selected:null};
-const state = {wudu:0,prayer:0};
+const state = Object.fromEntries(Object.keys(lessons).map(id => [id,0]));
+let voice = '1';
+try { if (localStorage.getItem('mehr-voice') === '2') voice = '2'; } catch (_) {}
+const voiceLabel = id => id==='2' ? 'صوت ۲ · صدای زن' : 'صوت ۱ · صدای اولیه';
+const audioPath = (id, selected=voice) => 'audio/' + (selected==='2'?'voice2/':'') + id + '.mp3';
 for (const id of Object.keys(state)) {
   try { state[id] = Math.min(lessons[id].steps.length, Math.max(0, parseInt(localStorage.getItem('mehr-'+id),10)||0)); } catch (_) {}
 }
@@ -16,12 +20,13 @@ function save(id, count) {
 const go = path => { location.hash = path; };
 function stop() {
   audio.pause();
-  if (active) active.textContent = '▶ پخش صوت';
+  if (active) active.textContent = active.dataset.playLabel || '▶ پخش صوت';
   active = null;
 }
 audio.addEventListener('ended',stop);
 document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
 document.querySelector('#home').onclick = () => go('home');
+document.querySelector('#settings').onclick = () => go('settings');
 function hydrate() {
   for (const el of main.querySelectorAll('[data-go]')) el.onclick = () => {
     if (el.dataset.go === 'quiz') quiz = {index:0,points:0,selected:null};
@@ -32,7 +37,7 @@ function hydrate() {
     feedback.textContent = '';
     if (active === el) { stop(); return; }
     stop();
-    audio.src = 'audio/' + el.dataset.audio + '.mp3';
+    audio.src = audioPath(el.dataset.audio, el.dataset.voice);
     active = el;
     el.textContent = '■ توقف';
     try { await audio.play(); } catch (_) {
@@ -40,11 +45,30 @@ function hydrate() {
     }
   };
 }
+function tile(id) {
+  const l = lessons[id];
+  const complete = state[id] === l.steps.length;
+  return `<article class="tile ${id}"><span class="badge" aria-hidden="true">${l.icon}</span><div><h2>${l.name||l.title}</h2><p>${l.desc}</p><small>${complete?'✓ همهٔ قدم‌ها را دیدی':state[id]?`${fmt(state[id])} از ${fmt(l.steps.length)} قدم دیده شده`:`${fmt(l.steps.length)} قدم`}</small></div><button class="primary" data-go="${id}/${complete?0:state[id]}" aria-label="${complete?'مرور':state[id]?'ادامه':'شروع'} ${l.name||'تمرین وضو'}">${complete?'مرور':state[id]?'ادامه':'شروع'} <span aria-hidden="true">←</span></button></article>`;
+}
 function home() {
   main.innerHTML = `<section class="hero"><div class="motif" aria-hidden="true">✦<br>☾<br>· ✧</div><small>آرام و قدم‌به‌قدم</small><h1>آماده‌ای با هم<br>وضو و نماز یاد بگیریم؟</h1><p>عکس‌ها را نگاه کن، ذکرها را گوش بده و با یک بزرگ‌تر تمرین کن.</p></section>
-  <div class="lessons">${Object.entries(lessons).map(([id, l]) => `<article class="tile ${id}"><span class="badge" aria-hidden="true">${l.icon}</span><div><h2>${l.title}</h2><p>${l.desc}</p><small>${state[id] === l.steps.length ? '✓ همهٔ قدم‌ها را دیدی' : state[id] ? `${fmt(state[id])} از ${fmt(l.steps.length)} قدم دیده شده` : `${fmt(l.steps.length)} قدم`}</small></div><button class="primary" data-go="${id}/${state[id]===l.steps.length?0:state[id]}">${state[id]===l.steps.length?'مرور':state[id]?'ادامه':'شروع'} <span aria-hidden="true">←</span></button></article>`).join('')}
-  <article class="tile quiz"><span class="badge" aria-hidden="true">⭐</span><div><h2>بازیِ یادآوری</h2><p>حالا ببین چقدر از وضو و نماز یادت مانده!</p></div><button class="primary" id="start-quiz">شروع <span aria-hidden="true">←</span></button></article></div>`;
-  document.querySelector('#start-quiz').onclick = () => { quiz = {index:0,points:0,selected:null}; go('quiz'); };
+  <div class="lessons">${tile('wudu')}
+  <article class="tile"><span class="badge" aria-hidden="true">🕌</span><div><h2>نمازهای پنج‌گانه</h2><p>صبح، ظهر، عصر، مغرب یا عشا</p></div><button class="primary" data-go="prayers">انتخاب نماز <span aria-hidden="true">←</span></button></article>
+  <article class="tile quiz"><span class="badge" aria-hidden="true">⭐</span><div><h2>بازیِ یادآوری</h2><p>حالا ببین چقدر از وضو و نماز یادت مانده!</p></div><button class="primary" data-go="quiz">شروع <span aria-hidden="true">←</span></button></article></div>`;
+}
+function prayerPicker() {
+  main.innerHTML = `<div class="crumb"><button data-go="home">خانه</button><span aria-hidden="true">‹</span><span>نمازها</span></div><section class="hero"><small>نمازهای روزانه</small><h1>کدام نماز را تمرین کنیم؟</h1><p>یکی را انتخاب کن؛ قدم‌هایی که در هر نماز دیده‌ای جداگانه ذخیره می‌شوند.</p></section><div class="lessons">${prayers.map(([id])=>tile(id)).join('')}</div>`;
+}
+function settings() {
+  const sampleLabel = '▶ نمونه';
+  main.innerHTML = `<div class="crumb"><button data-go="home">خانه</button><span aria-hidden="true">‹</span><span>تنظیمات</span></div><article class="lesson preferences"><h1>تنظیمات صدا</h1><p class="instruction">می‌توانی نمونهٔ هر صدا را گوش بدهی. صدایی که انتخاب می‌کنی برای همهٔ نمازها استفاده می‌شود.</p><fieldset><legend>صدای ذکرها</legend>${['1','2'].map(id=>`<div class="recitation voice-option"><div class="rec-head"><label><input type="radio" name="voice" value="${id}" ${voice===id?'checked':''}> ${voiceLabel(id)}</label><button class="sound" data-audio="takbir" data-voice="${id}" data-play-label="${sampleLabel}" aria-label="پخش نمونهٔ ${voiceLabel(id)}">${sampleLabel}</button></div><span class="sound-message" role="status"></span></div>`).join('')}</fieldset><p id="saved-voice" class="selected-voice" role="status">صدای انتخاب‌شده: ${voiceLabel(voice)}</p></article>`;
+  for (const option of main.querySelectorAll('input[name="voice"]')) option.onchange = () => {
+    if (!option.checked) return;
+    stop();
+    voice = option.value;
+    try { localStorage.setItem('mehr-voice',voice); } catch (_) {}
+    main.querySelector('#saved-voice').textContent = `صدای انتخاب‌شده: ${voiceLabel(voice)}`;
+  };
 }
 function recitation(id) {
   const [label, lines, meaning] = recitations[id];
@@ -52,12 +76,14 @@ function recitation(id) {
 }
 function step(id, n) {
   const l = lessons[id], [title, info, image, page, clips, section] = l.steps[n];
-  save(id,n+1);
+  const back = id==='wudu'?'home':'prayers';
   const more = image==='p3' ? ['p4','ایستادن پس از رکوع',53] : image==='p5' ? ['p6','نشستن میان سجده‌ها',54] : null;
-  main.innerHTML = `<div class="crumb"><button data-go="home">خانه</button><span aria-hidden="true">‹</span><span>${l.title}</span></div><article class="lesson ${id}"><div class="step-head"><strong>${section||'تمرین وضو'}</strong><span>قدم ${fmt(n+1)} از ${fmt(l.steps.length)}</span></div><progress max="${l.steps.length}" value="${n+1}" aria-label="پیشرفت درس"></progress><h1>${title}</h1><p class="instruction">${info}</p><div class="photos"><figure><img src="images/${image}.webp" alt="${title}"><figcaption>صفحهٔ ${fmt(page)} کتاب</figcaption></figure>${more ? `<figure><img src="images/${more[0]}.webp" alt="${more[1]}"><figcaption>${more[1]} · ص ${fmt(more[2])}</figcaption></figure>` : ''}</div>${clips.map(recitation).join('')}<nav aria-label="قدم‌های درس" class="actions"><button class="secondary" data-go="${n ? id+'/'+(n-1) : 'home'}">${n?'→ قدم قبل':'→ خانه'}</button><button class="primary" data-go="${n+1<l.steps.length ? id+'/'+(n+1) : 'done/'+id}">${n+1<l.steps.length?'قدم بعد ←':'پایان درس ✓'}</button></nav></article>`;
+  main.innerHTML = `<div class="crumb"><button data-go="${back}">${id==='wudu'?'خانه':'انتخاب نماز'}</button><span aria-hidden="true">‹</span><span>${l.title}</span></div><article class="lesson ${id}"><div class="step-head"><strong>${section||'تمرین وضو'}</strong><span>قدم ${fmt(n+1)} از ${fmt(l.steps.length)}</span></div><progress max="${l.steps.length}" value="${n+1}" aria-label="پیشرفت درس"></progress><h1>${title}</h1><p class="instruction">${info}</p><div class="photos"><figure><img src="images/${image}.webp" alt="${title}"><figcaption>صفحهٔ ${fmt(page)} کتاب</figcaption></figure>${more ? `<figure><img src="images/${more[0]}.webp" alt="${more[1]}"><figcaption>${more[1]} · ص ${fmt(more[2])}</figcaption></figure>` : ''}</div>${clips.map(recitation).join('')}<nav aria-label="قدم‌های درس" class="actions"><button class="secondary" data-go="${n ? id+'/'+(n-1) : back}">${n?'→ قدم قبل':id==='wudu'?'→ خانه':'→ انتخاب نماز'}</button><button class="primary" id="next-step" data-go="${n+1<l.steps.length ? id+'/'+(n+1) : 'done/'+id}">${n+1<l.steps.length?'قدم بعد ←':'پایان درس ✓'}</button></nav></article>`;
+  main.querySelector('#next-step').addEventListener('click', () => save(id,n+1));
 }
 function done(id) {
-  main.innerHTML = `<section class="hero finish"><span class="badge" aria-hidden="true">🎉</span><h1>آفرین! درس را تمام کردی.</h1><p>یک بار هم با خانواده یا آموزگارت ${id==='wudu'?'وضو گرفتن':'نماز صبح'} را تمرین کن.</p><div class="actions"><button class="secondary" data-go="home">خانه</button><button class="primary" data-go="${id==='wudu'?'prayer/0':'quiz'}">${id==='wudu'?'یادگیری نماز ←':'بازیِ یادآوری ←'}</button></div></section>`;
+  const isWudu = id==='wudu';
+  main.innerHTML = `<section class="hero finish"><span class="badge" aria-hidden="true">🎉</span><h1>آفرین! درس را تمام کردی.</h1><p>یک بار هم با خانواده یا آموزگارت ${isWudu?'وضو گرفتن':lessons[id].name} را تمرین کن.</p><div class="actions"><button class="secondary" data-go="${isWudu?'home':'prayers'}">${isWudu?'خانه':'انتخاب نماز'}</button><button class="primary" data-go="${isWudu?'prayers':'quiz'}">${isWudu?'یادگیری نماز ←':'بازیِ یادآوری ←'}</button></div></section>`;
 }
 function renderQuiz() {
   if (quiz.index===questions.length) {
@@ -80,9 +106,12 @@ function renderQuiz() {
 function render(scroll=true) {
   stop();
   const [id, index] = location.hash.slice(1).split('/');
-  if ((id==='wudu'||id==='prayer') && /^\d+$/.test(index||'') && Number(index)<lessons[id].steps.length) step(id,Number(index));
+  const hasLesson = key => Object.prototype.hasOwnProperty.call(lessons,key);
+  if (hasLesson(id) && /^\d+$/.test(index||'') && Number(index)<lessons[id].steps.length) step(id,Number(index));
+  else if(id==='prayers') prayerPicker();
+  else if(id==='settings') settings();
   else if(id==='quiz') renderQuiz();
-  else if(id==='done'&&(index==='wudu'||index==='prayer')) done(index);
+  else if(id==='done'&&hasLesson(index)) done(index);
   else home();
   hydrate();
   if(scroll) { window.scrollTo(0,0); main.focus({preventScroll:true}); }
