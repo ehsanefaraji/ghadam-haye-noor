@@ -1,0 +1,43 @@
+plugins {
+    id 'com.android.application'
+}
+
+def signingVars = ['ANDROID_KEYSTORE_PATH','ANDROID_KEYSTORE_PASSWORD','ANDROID_KEY_ALIAS','ANDROID_KEY_PASSWORD']
+def keys = signingVars.collectEntries { name -> [(name): System.getenv(name)] }
+def hasReleaseKey = signingVars.every { keys[it] }
+if (signingVars.any { keys[it] } && !hasReleaseKey) {
+    throw new GradleException('All four Android signing environment variables are required.')
+}
+
+android {
+    namespace 'ir.mehr.namaz'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'ir.mehr.namaz'
+        minSdk 23
+        targetSdk 35
+        versionCode 1
+        versionName '1.0.0'
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    signingConfigs {
+        if (hasReleaseKey) {
+            release {
+                storeFile file(keys.ANDROID_KEYSTORE_PATH)
+                storePassword keys.ANDROID_KEYSTORE_PASSWORD
+                keyAlias keys.ANDROID_KEY_ALIAS
+                keyPassword keys.ANDROID_KEY_PASSWORD
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (hasReleaseKey) signingConfig signingConfigs.release
+        }
+    }
+}
