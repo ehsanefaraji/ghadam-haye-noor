@@ -22,13 +22,15 @@ for (const [i,[id,name,count,length]] of expected.entries()) {
   assert.equal(groups[3],count===4?'tasbihat,tasbih,tasbih,tashahhud,salam':'');
 }
 assert.equal(Object.keys(recitations).length,8);
-const seen = new Set(), artwork = new Set();
+const seen = new Set(), artwork = new Set(), wuduFramesUsed = new Set();
 const boyFiles = ['standing','takbir','standing','bow','standing','prostrate','seated','standing',null,'seated'];
 function art(id,key) {
   const ref = lessonArt(id,key);
   if (id==='wudu') {
-    assert.match(ref.src,/^art\/wudu\/[a-z-]+\.svg$/);
-    assert.match(file(ref.src).toString(), /^<svg [^>]*viewBox="0 0 640 426"[^>]*>[\s\S]+<\/svg>\n$/);
+    assert.equal(ref.src,'art/wudu/steps.webp');
+    assert.equal(ref.frame,Number(key.slice(1))-1);
+    assert.ok(fs.statSync(path.join(assets,ref.src)).size>1000,ref.src);
+    wuduFramesUsed.add(ref.frame);
   } else {
     const pose = boyFiles[Number(key.slice(1))];
     if (pose === null) { assert.equal(ref,null); return; }
@@ -48,7 +50,8 @@ for(const [id,l] of Object.entries(lessons)) for(const [title,info,image,page,cl
   for(const clip of clips){ assert.ok(recitations[clip]); seen.add(clip); }
 }
 for(const [id] of prayers) for(const name of ['p4','p6']) art(id,name);
-assert.equal(artwork.size,12);
+assert.deepEqual([...wuduFramesUsed],[0,1,2,3,4,5,6]);
+assert.equal(artwork.size-1+wuduFramesUsed.size,12);
 assert.deepEqual(fs.readdirSync(path.join(assets,'art','prayers')),['boy']);
 assert.deepEqual(fs.readdirSync(path.join(assets,'art','prayers','boy')).sort(),['bow.webp','prostrate.webp','seated.webp','standing.webp','takbir.webp']);
 for (const [id] of prayers) assert.ok(!fs.existsSync(path.join(assets,'art',id)),`obsolete prayer art: ${id}`);
@@ -68,4 +71,4 @@ for(const [text,opts,answer,feedback] of questions) assert.ok(text && opts[answe
 assert.ok(file('fonts/Vazirmatn.ttf').length>1000);
 new vm.Script(file('app.js').toString());
 const stepCount = Object.values(lessons).reduce((sum,l)=>sum+l.steps.length,0);
-console.log(`Content checks passed (${stepCount} steps, ${artwork.size} available illustrations, ${audioFolders.length*seen.size} audio files, ${questions.length} quiz questions).`);
+console.log(`Content checks passed (${stepCount} steps, ${artwork.size-1+wuduFramesUsed.size} illustration slots, ${audioFolders.length*seen.size} audio files, ${questions.length} quiz questions).`);

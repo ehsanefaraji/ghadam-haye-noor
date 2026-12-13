@@ -90,7 +90,9 @@ function step(id, n) {
   const illustration = (key, label, caption='') => {
     const ref = lessonArt(id,key);
     if (!ref) return '';
-    const img = `<img src="${ref.src}" width="${ref.width||640}" height="${ref.height||426}" alt="${label}">`;
+    const img = Number.isInteger(ref.frame)
+      ? `<div class="wudu-frame" role="img" aria-label="${label}" data-frame="${ref.frame}"></div>`
+      : `<img src="${ref.src}" width="${ref.width||640}" height="${ref.height||426}" alt="${label}">`;
     return `<figure>${img}${caption?`<figcaption>${caption}</figcaption>`:''}</figure>`;
   };
   const artwork = illustration(image,title) + (more ? illustration(more[0],more[1],more[1]) : '');
