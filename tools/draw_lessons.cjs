@@ -1,4 +1,4 @@
-/* Original, offline storybook artwork. Regenerate with: node tools/draw_lessons.cjs */
+/* Wudu artwork. Regenerate with: node tools/draw_lessons.cjs */
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
@@ -81,8 +81,8 @@ function draw(id, pose) {
   }
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 426" width="640" height="426">${defs}${base}${action}<rect width="640" height="426" fill="url(#grain)" opacity=".16" pointer-events="none"/></svg>\n`;
 }
-for (const id of Object.keys(themes)) {
-  fs.mkdirSync(path.join(out,id),{recursive:true});
-  const poses = id==='wudu' ? ['intent','face','right-arm','left-arm','head','right-foot','left-foot'] : ['standing','takbir','bow','prostrate','seated','qunut'];
-  for(const pose of poses) fs.writeFileSync(path.join(out,id,`${pose}.svg`),draw(id,pose));
+const wuduDir = path.join(out,'wudu');
+fs.mkdirSync(wuduDir,{recursive:true});
+for (const pose of ['intent','face','right-arm','left-arm','head','right-foot','left-foot']) {
+  fs.writeFileSync(path.join(wuduDir,`${pose}.svg`),draw('wudu',pose));
 }

@@ -10,7 +10,16 @@ const recitations = {
   salam: ['سلام نماز', ['السَّلَامُ عَلَيْكَ أَيُّهَا النَّبِيُّ وَرَحْمَةُ اللَّهِ وَبَرَكَاتُهُ','السَّلَامُ عَلَيْنَا وَعَلَىٰ عِبَادِ اللَّهِ الصَّالِحِينَ','السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللَّهِ وَبَرَكَاتُهُ'], 'در پایان نماز به پیامبر، خودمان و بندگان شایستهٔ خدا سلام می‌گوییم.']
 };
 const poses = {p1:'takbir',p2:'standing',p3:'bow',p4:'standing',p5:'prostrate',p6:'seated',p7:'standing',p8:'qunut',p9:'seated',p0:'standing',w1:'intent',w2:'face',w3:'right-arm',w4:'left-arm',w5:'head',w6:'right-foot',w7:'left-foot'};
-const lessonArt = (id,key) => id==='prayer' && key==='p0' ? 'art/prayer/dawn.webp' : `art/${id}/${poses[key]}.svg`;
+function lessonArt(id,key) {
+  const pose = poses[key];
+  if (!pose) return null;
+  if (id==='wudu') return key.startsWith('w') ? {src:`art/wudu/${pose}.svg`} : null;
+  if (!key.startsWith('p') || !prayers.some(([name]) => name===id)) return null;
+  // Do not show a different pose as an illustration for qunut.
+  if (pose==='qunut') return null;
+  const src = `art/prayers/boy/${pose}.webp`;
+  return pose==='seated' ? {src,width:159,height:301} : {src};
+}
 // Each step: title, short instruction, art key, source page (reference only), audio IDs, optional section.
 const lessons = {
   wudu: {title:'وضو می‌گیرم', desc:'از نیت تا مسح پاها، یک قدم در هر صفحه.', icon:'💧', steps:[

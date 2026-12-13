@@ -6,10 +6,19 @@ audio.preload = 'none';
 let active = null;
 let quiz = {index:0, points:0, selected:null};
 const state = Object.fromEntries(Object.keys(lessons).map(id => [id,0]));
+const voices = Object.freeze({
+  '1': {label:'صوت اول', folder:''},
+  '2': {label:'صوت دوم', folder:'voice2/'},
+  '3': {label:'صوت سوم (صدای زن)', folder:'voice3/'}
+});
+const voiceIds = Object.keys(voices);
 let voice = '1';
-try { if (localStorage.getItem('mehr-voice') === '2') voice = '2'; } catch (_) {}
-const voiceLabel = id => id==='2' ? 'صوت ۲ · صدای زن' : 'صوت ۱ · صدای اولیه';
-const audioPath = (id, selected=voice) => 'audio/' + (selected==='2'?'voice2/':'') + id + '.mp3';
+try {
+  const saved = localStorage.getItem('mehr-voice');
+  if (voiceIds.includes(saved)) voice = saved;
+} catch (_) {}
+const voiceLabel = id => voices[id].label;
+const audioPath = (id, selected=voice) => `audio/${voices[selected].folder}${id}.mp3`;
 for (const id of Object.keys(state)) {
   try { state[id] = Math.min(lessons[id].steps.length, Math.max(0, parseInt(localStorage.getItem('mehr-'+id),10)||0)); } catch (_) {}
 }
@@ -61,7 +70,7 @@ function prayerPicker() {
 }
 function settings() {
   const sampleLabel = '▶ نمونه';
-  main.innerHTML = `<div class="crumb"><button data-go="home">خانه</button><span aria-hidden="true">‹</span><span>تنظیمات</span></div><article class="lesson preferences"><h1>تنظیمات صدا</h1><p class="instruction">می‌توانی نمونهٔ هر صدا را گوش بدهی. صدایی که انتخاب می‌کنی برای همهٔ نمازها استفاده می‌شود.</p><fieldset><legend>صدای ذکرها</legend>${['1','2'].map(id=>`<div class="recitation voice-option"><div class="rec-head"><label><input type="radio" name="voice" value="${id}" ${voice===id?'checked':''}> ${voiceLabel(id)}</label><button class="sound" data-audio="takbir" data-voice="${id}" data-play-label="${sampleLabel}" aria-label="پخش نمونهٔ ${voiceLabel(id)}">${sampleLabel}</button></div><span class="sound-message" role="status"></span></div>`).join('')}</fieldset><p id="saved-voice" class="selected-voice" role="status">صدای انتخاب‌شده: ${voiceLabel(voice)}</p></article>`;
+  main.innerHTML = `<div class="crumb"><button data-go="home">خانه</button><span aria-hidden="true">‹</span><span>تنظیمات</span></div><article class="lesson preferences"><h1>تنظیمات صدا</h1><p class="instruction">می‌توانی نمونهٔ هر صدا را گوش بدهی. صدایی که انتخاب می‌کنی برای همهٔ نمازها استفاده می‌شود.</p><fieldset><legend>صدای ذکرها</legend>${voiceIds.map(id=>`<div class="recitation voice-option"><div class="rec-head"><label><input type="radio" name="voice" value="${id}" ${voice===id?'checked':''}> ${voiceLabel(id)}</label><button class="sound" data-audio="takbir" data-voice="${id}" data-play-label="${sampleLabel}" aria-label="پخش نمونهٔ ${voiceLabel(id)}">${sampleLabel}</button></div><span class="sound-message" role="status"></span></div>`).join('')}</fieldset><p id="saved-voice" class="selected-voice" role="status">صدای انتخاب‌شده: ${voiceLabel(voice)}</p></article>`;
   for (const option of main.querySelectorAll('input[name="voice"]')) option.onchange = () => {
     if (!option.checked) return;
     stop();
@@ -78,8 +87,15 @@ function step(id, n) {
   const l = lessons[id], [title, info, image, , clips, section] = l.steps[n];
   const back = id==='wudu'?'home':'prayers';
   const more = image==='p3' ? ['p4','ایستادن پس از رکوع'] : image==='p5' ? ['p6','نشستن میان دو سجده'] : null;
-  const illustration = (key, label, caption='') => `<figure><img src="${lessonArt(id,key)}" width="640" height="426" alt="${label}">${caption?`<figcaption>${caption}</figcaption>`:''}</figure>`;
-  main.innerHTML = `<div class="crumb"><button data-go="${back}">${id==='wudu'?'خانه':'انتخاب نماز'}</button><span aria-hidden="true">‹</span><span>${l.title}</span></div><article class="lesson ${id}"><div class="step-head"><strong>${section||'تمرین وضو'}</strong><span>قدم ${fmt(n+1)} از ${fmt(l.steps.length)}</span></div><progress max="${l.steps.length}" value="${n+1}" aria-label="پیشرفت درس"></progress><h1>${title}</h1><p class="instruction">${info}</p><div class="photos">${illustration(image,title)}${more ? illustration(more[0],more[1],more[1]) : ''}</div>${clips.map(recitation).join('')}<nav aria-label="قدم‌های درس" class="actions"><button class="secondary" data-go="${n ? id+'/'+(n-1) : back}">${n?'→ قدم قبل':id==='wudu'?'→ خانه':'→ انتخاب نماز'}</button><button class="primary" id="next-step" data-go="${n+1<l.steps.length ? id+'/'+(n+1) : 'done/'+id}">${n+1<l.steps.length?'قدم بعد ←':'پایان درس ✓'}</button></nav></article>`;
+  const illustration = (key, label, caption='') => {
+    const ref = lessonArt(id,key);
+    if (!ref) return '';
+    const img = `<img src="${ref.src}" width="${ref.width||640}" height="${ref.height||426}" alt="${label}">`;
+    return `<figure>${img}${caption?`<figcaption>${caption}</figcaption>`:''}</figure>`;
+  };
+  const artwork = illustration(image,title) + (more ? illustration(more[0],more[1],more[1]) : '');
+  const photos = artwork ? `<div class="photos">${artwork}</div>` : '<p class="art-note">برای این مرحله فعلاً تصویر نداریم؛ راهنمای بالا را بخوان یا به دعای نمونه گوش بده.</p>';
+  main.innerHTML = `<div class="crumb"><button data-go="${back}">${id==='wudu'?'خانه':'انتخاب نماز'}</button><span aria-hidden="true">‹</span><span>${l.title}</span></div><article class="lesson ${id}"><div class="step-head"><strong>${section||'تمرین وضو'}</strong><span>قدم ${fmt(n+1)} از ${fmt(l.steps.length)}</span></div><progress max="${l.steps.length}" value="${n+1}" aria-label="پیشرفت درس"></progress><h1>${title}</h1><p class="instruction">${info}</p>${photos}${clips.map(recitation).join('')}<nav aria-label="قدم‌های درس" class="actions"><button class="secondary" data-go="${n ? id+'/'+(n-1) : back}">${n?'→ قدم قبل':id==='wudu'?'→ خانه':'→ انتخاب نماز'}</button><button class="primary" id="next-step" data-go="${n+1<l.steps.length ? id+'/'+(n+1) : 'done/'+id}">${n+1<l.steps.length?'قدم بعد ←':'پایان درس ✓'}</button></nav></article>`;
   main.querySelector('#next-step').addEventListener('click', () => save(id,n+1));
 }
 function done(id) {

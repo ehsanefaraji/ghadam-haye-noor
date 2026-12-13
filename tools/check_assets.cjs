@@ -23,13 +23,24 @@ for (const [i,[id,name,count,length]] of expected.entries()) {
 }
 assert.equal(Object.keys(recitations).length,8);
 const seen = new Set(), artwork = new Set();
-function art(id, key) {
-  const name = lessonArt(id,key);
-  assert.ok(name.startsWith(`art/${id}/`));
-  const data = file(name);
-  if (name.endsWith('.webp')) assert.equal(data.toString('ascii',8,12),'WEBP');
-  else assert.match(data.toString(), /^<svg [^>]*viewBox="0 0 640 426"[^>]*>[\s\S]+<\/svg>\n$/);
-  artwork.add(name);
+const boyFiles = ['standing','takbir','standing','bow','standing','prostrate','seated','standing',null,'seated'];
+function art(id,key) {
+  const ref = lessonArt(id,key);
+  if (id==='wudu') {
+    assert.match(ref.src,/^art\/wudu\/[a-z-]+\.svg$/);
+    assert.match(file(ref.src).toString(), /^<svg [^>]*viewBox="0 0 640 426"[^>]*>[\s\S]+<\/svg>\n$/);
+  } else {
+    const pose = boyFiles[Number(key.slice(1))];
+    if (pose === null) { assert.equal(ref,null); return; }
+    assert.ok(pose,key);
+    assert.equal(ref.src,`art/prayers/boy/${pose}.webp`);
+    const image = file(ref.src);
+    assert.ok(image.length>1000,ref.src);
+    assert.equal(image.toString('ascii',0,4),'RIFF');
+    assert.equal(image.toString('ascii',8,12),'WEBP');
+    if (pose==='seated') assert.deepEqual([ref.width,ref.height],[159,301]);
+  }
+  artwork.add(ref.src);
 }
 for(const [id,l] of Object.entries(lessons)) for(const [title,info,image,page,clips] of l.steps){
   assert.ok(title && info && page>=26 && page<=55);
@@ -37,20 +48,24 @@ for(const [id,l] of Object.entries(lessons)) for(const [title,info,image,page,cl
   for(const clip of clips){ assert.ok(recitations[clip]); seen.add(clip); }
 }
 for(const [id] of prayers) for(const name of ['p4','p6']) art(id,name);
-assert.equal(artwork.size,38);
-for (const key of ['p2','p3','p5','p6']) assert.equal(new Set(prayers.map(([id])=>file(lessonArt(id,key)).toString())).size,5);
+assert.equal(artwork.size,12);
+assert.deepEqual(fs.readdirSync(path.join(assets,'art','prayers')),['boy']);
+assert.deepEqual(fs.readdirSync(path.join(assets,'art','prayers','boy')).sort(),['bow.webp','prostrate.webp','seated.webp','standing.webp','takbir.webp']);
+for (const [id] of prayers) assert.ok(!fs.existsSync(path.join(assets,'art',id)),`obsolete prayer art: ${id}`);
 assert.equal(seen.size,Object.keys(recitations).length);
+const audioFolders = ['audio','audio/voice2','audio/voice3'];
 for(const [id,[title,lines,meaning]] of Object.entries(recitations)) {
   assert.ok(title && lines.length && meaning);
-  for (const folder of ['audio','audio/voice2']) {
+  const mp3s = audioFolders.map(folder => {
     const mp3 = file(`${folder}/${id}.mp3`);
     assert.ok(mp3.length>1000 && (mp3.toString('ascii',0,3)==='ID3' || (mp3[0]===255 && (mp3[1]&224)===224)), `${folder}/${id}.mp3`);
-  }
-  assert.notDeepEqual(file(`audio/${id}.mp3`),file(`audio/voice2/${id}.mp3`));
+    return mp3;
+  });
+  for (const [i,mp3] of mp3s.entries()) for (const earlier of mp3s.slice(0,i)) assert.notDeepEqual(mp3,earlier);
 }
 assert.equal(questions.length,8);
 for(const [text,opts,answer,feedback] of questions) assert.ok(text && opts[answer] && opts.length===3 && feedback);
 assert.ok(file('fonts/Vazirmatn.ttf').length>1000);
 new vm.Script(file('app.js').toString());
 const stepCount = Object.values(lessons).reduce((sum,l)=>sum+l.steps.length,0);
-console.log(`Content checks passed (${stepCount} steps, ${artwork.size} illustrations, ${2*seen.size} audio files, ${questions.length} quiz questions).`);
+console.log(`Content checks passed (${stepCount} steps, ${artwork.size} available illustrations, ${audioFolders.length*seen.size} audio files, ${questions.length} quiz questions).`);
