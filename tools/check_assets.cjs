@@ -22,15 +22,24 @@ for (const [i,[id,name,count,length]] of expected.entries()) {
   assert.equal(groups[3],count===4?'tasbihat,tasbih,tasbih,tashahhud,salam':'');
 }
 assert.equal(Object.keys(recitations).length,8);
-const seen = new Set(), artwork = new Set(), wuduFramesUsed = new Set();
+const seen = new Set(), artwork = new Set();
+const wuduFiles = ['01-intent','02-face','03-right-arm','04-left-arm','05-head','06-right-foot','07-left-foot'].map(name=>`${name}.webp`);
+const wuduSizes = Array.from({length:7},()=>[540,540]);
+const currentWuduDir = 'art/wudu/painted';
+assert.deepEqual(fs.readdirSync(path.join(assets,currentWuduDir)).sort(),wuduFiles);
+assert.equal(lessonArt('wudu','w8'),null);
+assert.deepEqual(Array.from(lessons.wudu.steps,s=>s[2]),wuduFiles.map((_,i)=>`w${i+1}`));
 const boyFiles = ['standing','takbir','standing','bow','standing','prostrate','seated','standing',null,'seated'];
 function art(id,key) {
   const ref = lessonArt(id,key);
   if (id==='wudu') {
-    assert.equal(ref.src,'art/wudu/steps.webp');
-    assert.equal(ref.frame,Number(key.slice(1))-1);
-    assert.ok(fs.statSync(path.join(assets,ref.src)).size>1000,ref.src);
-    wuduFramesUsed.add(ref.frame);
+    const index = Number(key.slice(1))-1;
+    assert.equal(ref.src,`${currentWuduDir}/${wuduFiles[index]}`);
+    assert.deepEqual([ref.width,ref.height],wuduSizes[index]);
+    const image = file(ref.src);
+    assert.ok(image.length>1000,ref.src);
+    assert.equal(image.toString('ascii',0,4),'RIFF');
+    assert.equal(image.toString('ascii',8,16),'WEBPVP8L');
   } else {
     const pose = boyFiles[Number(key.slice(1))];
     if (pose === null) { assert.equal(ref,null); return; }
@@ -50,8 +59,8 @@ for(const [id,l] of Object.entries(lessons)) for(const [title,info,image,page,cl
   for(const clip of clips){ assert.ok(recitations[clip]); seen.add(clip); }
 }
 for(const [id] of prayers) for(const name of ['p4','p6']) art(id,name);
-assert.deepEqual([...wuduFramesUsed],[0,1,2,3,4,5,6]);
-assert.equal(artwork.size-1+wuduFramesUsed.size,12);
+assert.equal(artwork.size,12);
+assert.equal(new Set(wuduFiles.map(name=>file(`${currentWuduDir}/${name}`).toString('hex'))).size,7);
 assert.deepEqual(fs.readdirSync(path.join(assets,'art','prayers')),['boy']);
 assert.deepEqual(fs.readdirSync(path.join(assets,'art','prayers','boy')).sort(),['bow.webp','prostrate.webp','seated.webp','standing.webp','takbir.webp']);
 for (const [id] of prayers) assert.ok(!fs.existsSync(path.join(assets,'art',id)),`obsolete prayer art: ${id}`);
@@ -71,4 +80,4 @@ for(const [text,opts,answer,feedback] of questions) assert.ok(text && opts[answe
 assert.ok(file('fonts/Vazirmatn.ttf').length>1000);
 new vm.Script(file('app.js').toString());
 const stepCount = Object.values(lessons).reduce((sum,l)=>sum+l.steps.length,0);
-console.log(`Content checks passed (${stepCount} steps, ${artwork.size-1+wuduFramesUsed.size} illustration slots, ${audioFolders.length*seen.size} audio files, ${questions.length} quiz questions).`);
+console.log(`Content checks passed (${stepCount} steps, ${artwork.size} illustrations, ${audioFolders.length*seen.size} audio files, ${questions.length} quiz questions).`);

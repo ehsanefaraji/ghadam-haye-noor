@@ -10,11 +10,16 @@ const recitations = {
   salam: ['سلام نماز', ['السَّلَامُ عَلَيْكَ أَيُّهَا النَّبِيُّ وَرَحْمَةُ اللَّهِ وَبَرَكَاتُهُ','السَّلَامُ عَلَيْنَا وَعَلَىٰ عِبَادِ اللَّهِ الصَّالِحِينَ','السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللَّهِ وَبَرَكَاتُهُ'], 'در پایان نماز به پیامبر، خودمان و بندگان شایستهٔ خدا سلام می‌گوییم.']
 };
 const poses = {p1:'takbir',p2:'standing',p3:'bow',p4:'standing',p5:'prostrate',p6:'seated',p7:'standing',p8:'qunut',p9:'seated',p0:'standing'};
-const wuduFrames = Object.freeze({w1:0,w2:1,w3:2,w4:3,w5:4,w6:5,w7:6});
+const wuduArt = Object.freeze({
+  w1:['01-intent',540,540], w2:['02-face',540,540],
+  w3:['03-right-arm',540,540], w4:['04-left-arm',540,540],
+  w5:['05-head',540,540], w6:['06-right-foot',540,540], w7:['07-left-foot',540,540]
+});
 function lessonArt(id,key) {
   if (id==='wudu') {
-    const frame = wuduFrames[key];
-    return Number.isInteger(frame) ? {src:'art/wudu/steps.webp',frame} : null;
+    if (!Object.prototype.hasOwnProperty.call(wuduArt,key)) return null;
+    const [file,width,height] = wuduArt[key];
+    return {src:`art/wudu/painted/${file}.webp`,width,height};
   }
   const pose = poses[key];
   if (!pose) return null;
